@@ -16,6 +16,7 @@ class Transaction extends Model
         'rate_used',
         'transaction_date',
         'destination_account_id',
+        'destination_amount',
         'description',
     ];
 
@@ -23,6 +24,7 @@ class Transaction extends Model
         'amount' => 'decimal:2',
         'amount_in_uah' => 'decimal:2',
         'rate_used' => 'decimal:4',
+        'destination_amount' => 'decimal:2',
         'transaction_date' => 'date',
     ];
 
