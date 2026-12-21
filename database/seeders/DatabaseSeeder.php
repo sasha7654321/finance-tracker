@@ -13,6 +13,7 @@ class DatabaseSeeder extends Seeder
             CurrencySeeder::class,
             CategorySeeder::class,
             AccountSeeder::class,
+            BudgetSeeder::class,
         ]);
     }
 }
