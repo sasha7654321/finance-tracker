@@ -66,7 +66,7 @@
     <main class="shell">
         <header class="topbar">
             <div class="brand"><span class="brand-mark">₴</span><span>FINANCE TRACKER</span></div>
-            <nav class="nav"><a href="{{ route('exchange-rates.index') }}">Курси НБУ</a><a href="{{ route('transactions.page.index') }}">Операції</a><a href="{{ route('dashboard') }}" class="active">Сімейний бюджет</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="button" type="submit">Вийти</button></form></nav>
+            <nav class="nav"><a href="{{ route('exchange-rates.index') }}">Курси НБУ</a><a href="{{ route('dashboard') }}" class="active">Сімейний бюджет</a><form method="POST" action="{{ route('logout') }}">@csrf<button class="button" type="submit">Вийти</button></form></nav>
         </header>
 
         <h1>Аналітика бюджету</h1>
@@ -76,13 +76,13 @@
         @if ($errors->any())<div class="errors">@foreach ($errors->all() as $error)<div>{{ $error }}</div>@endforeach</div>@endif
 
         <section class="summary">
-            <article class="card summary-card"><span class="label">Ліміти на {{ $month }}</span><strong class="value">{{ number_format($budgetLimitTotal, 2, ',', ' ') }} ₴</strong></article>
-            <article class="card summary-card"><span class="label">Витрачено за місяць</span><strong class="value accent">{{ number_format($budgetSpentTotal, 2, ',', ' ') }} ₴</strong></article>
-            <article class="card summary-card"><span class="label">Залишок лімітів</span><strong class="value {{ $budgetLimitTotal - $budgetSpentTotal < 0 ? 'negative' : 'accent' }}">{{ number_format($budgetLimitTotal - $budgetSpentTotal, 2, ',', ' ') }} ₴</strong></article>
+            <article class="card summary-card"><span class="label">Ліміти на {{ $month }}</span><strong class="value">{{ $budgetLimitTotalDisplay }} ₴</strong></article>
+            <article class="card summary-card"><span class="label">Витрачено за місяць</span><strong class="value accent">{{ $budgetSpentTotalDisplay }} ₴</strong></article>
+            <article class="card summary-card"><span class="label">Залишок лімітів</span><strong class="value {{ $budgetRemainingNegative ? 'negative' : 'accent' }}">{{ $budgetRemainingDisplay }} ₴</strong></article>
         </section>
 
         <section class="card">
-            <div class="section-head"><h2>Ваші рахунки</h2><a class="button primary" href="{{ route('transactions.page.index') }}">Додати операцію</a></div>
+            <div class="section-head"><h2>Ваші рахунки</h2></div>
             @forelse ($accounts as $account)
                 @if ($loop->first)<div class="account-grid">@endif
                 <article class="account-card">
@@ -92,24 +92,8 @@
                 </article>
                 @if ($loop->last)</div>@endif
             @empty
-                <p class="empty">Рахунків поки немає.</p>
+                <p class="empty">Рахунків ще немає</p>
             @endforelse
-        </section>
-
-        <section class="card">
-            <h2>Створити рахунок</h2>
-            <form class="budget-form" method="POST" action="{{ route('accounts.page.store') }}">
-                @csrf
-                <input type="text" name="name" maxlength="255" placeholder="Назва, наприклад Готівка" value="{{ old('name') }}" required aria-label="Назва рахунку">
-                <select name="currency_id" required aria-label="Валюта рахунку">
-                    <option value="">Валюта</option>
-                    @foreach ($currencies as $currency)
-                        <option value="{{ $currency->id }}" @selected(old('currency_id') == $currency->id)>{{ $currency->code }} — {{ $currency->name }}</option>
-                    @endforeach
-                </select>
-                <input type="number" name="initial_balance" min="0" step="0.01" value="{{ old('initial_balance', '0.00') }}" required aria-label="Початковий баланс" placeholder="Початковий баланс">
-                <button class="button primary" type="submit">Створити рахунок</button>
-            </form>
         </section>
 
         <section class="card">
@@ -138,8 +122,8 @@
                         <div class="category">{{ $budget->category_name }}</div>
                         <div class="progress"><span class="{{ $budget->is_over_limit ? 'over' : '' }}" style="width: {{ min($budget->percent_used, 100) }}%"></span></div>
                         <div class="amount">
-                            {{ number_format((float) $budget->spent_uah, 2, ',', ' ') }} ₴ з {{ number_format((float) $budget->limit_amount_uah, 2, ',', ' ') }} ₴
-                            <span class="status {{ $budget->is_over_limit ? 'over' : 'ok' }}">{{ number_format($budget->percent_used, 1, ',', ' ') }}%{{ $budget->is_over_limit ? ' · ліміт перевищено' : ' · у межах ліміту' }}</span>
+                            {{ $budget->spent_display }} ₴ з {{ $budget->limit_display }} ₴
+                            <span class="status {{ $budget->is_over_limit ? 'over' : 'ok' }}">{{ $budget->percent_used }}%{{ $budget->is_over_limit ? ' · ліміт перевищено' : ' · у межах ліміту' }}</span>
                         </div>
                     </div>
                 </div>
@@ -150,7 +134,7 @@
 
         <section class="card cash-flow">
             <div class="section-head"><h2>Cash-Flow за останні шість місяців</h2><span class="label">Дохід і витрати, UAH</span></div>
-            @php($maxFlowValue = max($cashFlowRows->max('income_uah'), $cashFlowRows->max('expense_uah'), 1))
+            @php($maxFlowValue = max((float) $cashFlowRows->max('income_uah'), (float) $cashFlowRows->max('expense_uah'), 1))
             <div class="table-wrap">
                 <table>
                     <thead><tr><th>Місяць</th><th>Дохід</th><th>Витрати</th><th>Різниця</th></tr></thead>
@@ -158,9 +142,9 @@
                         @foreach ($cashFlowRows as $row)
                             <tr>
                                 <td>{{ $row->label }}</td>
-                                <td class="chart-cell income">{{ number_format($row->income_uah, 2, ',', ' ') }} ₴<div class="mini-bar" style="width: {{ max(2, $row->income_uah / $maxFlowValue * 100) }}%"></div></td>
-                                <td class="chart-cell expense">{{ number_format($row->expense_uah, 2, ',', ' ') }} ₴<div class="mini-bar expense-bar" style="width: {{ max(2, $row->expense_uah / $maxFlowValue * 100) }}%"></div></td>
-                                <td class="net {{ $row->net_uah < 0 ? 'expense' : 'income' }}">{{ number_format($row->net_uah, 2, ',', ' ') }} ₴</td>
+                                <td class="chart-cell income">{{ $row->income_display }} ₴<div class="mini-bar" style="width: {{ max(2, (float) $row->income_uah / $maxFlowValue * 100) }}%"></div></td>
+                                <td class="chart-cell expense">{{ $row->expense_display }} ₴<div class="mini-bar expense-bar" style="width: {{ max(2, (float) $row->expense_uah / $maxFlowValue * 100) }}%"></div></td>
+                                <td class="net {{ $row->net_is_negative ? 'expense' : 'income' }}">{{ $row->net_display }} ₴</td>
                             </tr>
                         @endforeach
                     </tbody>
