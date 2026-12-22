@@ -3,8 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Category;
-use App\Models\Currency;
 use App\Services\AnalyticsService;
+use Brick\Math\BigDecimal;
 use Illuminate\Http\Request;
 
 class AnalyticsController extends Controller
@@ -25,15 +25,19 @@ class AnalyticsController extends Controller
             ->where('is_archived', false)
             ->orderBy('name')
             ->get();
+        $budgetLimitTotal = $analytics->sumMoney($budgets, 'limit_amount_uah');
+        $budgetSpentTotal = $analytics->sumMoney($budgets, 'spent_uah');
+        $budgetRemaining = BigDecimal::of($budgetLimitTotal)->minus($budgetSpentTotal)->toScale(2);
 
         return view('analytics.index', [
             'month' => $month,
             'budgets' => $budgets,
             'categories' => $categories,
             'accounts' => $accounts,
-            'currencies' => Currency::where('is_active', true)->orderBy('code')->get(),
-            'budgetLimitTotal' => $budgets->sum(fn ($budget) => (float) $budget->limit_amount_uah),
-            'budgetSpentTotal' => $budgets->sum(fn ($budget) => (float) $budget->spent_uah),
+            'budgetLimitTotalDisplay' => $analytics->formatMoney($budgetLimitTotal),
+            'budgetSpentTotalDisplay' => $analytics->formatMoney($budgetSpentTotal),
+            'budgetRemainingDisplay' => $analytics->formatMoney((string) $budgetRemaining),
+            'budgetRemainingNegative' => $budgetRemaining->isNegative(),
             'cashFlowRows' => $analytics->cashFlow($userId),
         ]);
     }
